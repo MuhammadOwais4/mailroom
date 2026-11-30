@@ -15,6 +15,10 @@ Mailroom is a newsletter tool.
 - One module per job in src/mailroom: subscribers, dates, issue, checks, commands.
 - Only the commands module prints.
 - Every function has type hints, and pyright must be clean: uv run pyright reports 0 errors. When pyright flags a call, fix the call, not the hint.
+- Pass Subscriber and Issue objects around, never raw rows or raw text. Rows become Subscribers in subscribers.py (read_subscribers, check_subscribers); issue text becomes an Issue in Issue.from_text.
+- No column names in quotes outside the reading code in subscribers.py.
+- Data from outside goes through the model before any code uses it. Subscriber is a Pydantic model: a real email address, one of our three groups, a real date, and consent that is not empty.
+- Dates are written YYYY-MM-DD only. Never guess day and month order (03/04/2026 is ambiguous), and never read a number as a date.
 
 ## How I learn
 

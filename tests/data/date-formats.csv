@@ -1,0 +1,4 @@
+first_name,last_name,email,group,joined_on,consent
+Plain,Row,plain.row@example.com,tea-curious,2026-11-05,waitlist form
+Stamp,Row,stamp.row@example.com,tea-curious,1762300800,waitlist form
+Clock,Row,clock.row@example.com,tea-curious,2026-11-05T00:00:00,waitlist form
