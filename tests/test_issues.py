@@ -1,5 +1,5 @@
-import mailroom
+from mailroom import issue
 
 
 def test_subject_length_counts_code_points():
-    assert mailroom.subject_length("👍🏽 Thanks for joining") == 21
+    assert issue.subject_length("👍🏽 Thanks for joining") == 21

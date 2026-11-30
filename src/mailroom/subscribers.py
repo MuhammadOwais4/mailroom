@@ -2,6 +2,19 @@ import csv
 from collections import Counter
 
 
+def read_subscribers(path):
+    with open(path, newline="", encoding="utf-8") as f:
+        return list(csv.DictReader(f))
+
+
+def count_total(path):
+    return len(read_subscribers(path))
+
+
+def count_by_group(path):
+    return dict(Counter(row["group"] for row in read_subscribers(path)))
+
+
 def count_subscribers(path):
     with open(path, newline="", encoding="utf-8") as f:
         rows = list(csv.DictReader(f))

@@ -12,6 +12,8 @@ Mailroom is a newsletter tool.
 - Behaviors first: I give the expected answers, you write them as tests, show them failing, then write the code.
 - The checks are now pytest tests in tests/, one test per behavior, each named for the behavior it checks. Run them with uv run pytest. There is no checks.py.
 - Never edit data/subscribers.csv to try something out. Experiments use a copy outside the project.
+- One module per job in src/mailroom: subscribers, dates, issue, checks, commands.
+- Only the commands module prints.
 
 ## How I learn
 

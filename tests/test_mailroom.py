@@ -1,4 +1,5 @@
-from mailroom import count_total, count_by_group, first_monday_of_next_month
+from mailroom.dates import first_monday_of_next_month
+from mailroom.subscribers import count_by_group, count_total
 
 DATA = "data/subscribers.csv"
 
