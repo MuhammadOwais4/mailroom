@@ -19,9 +19,9 @@ def test_gift_buyers_is_8():
     assert count_by_group(DATA)["gift-buyers"] == 8
 
 
-def test_first_monday_after_2026_11_20_is_2026_12_07():
+def test_first_monday_of_next_month_after_2026_11_20_is_2026_12_07():
     assert first_monday_of_next_month("2026-11-20") == "2026-12-07"
 
 
-def test_first_monday_after_2026_12_31_is_2027_01_04():
+def test_first_monday_of_next_month_after_2026_12_31_is_2027_01_04():
     assert first_monday_of_next_month("2026-12-31") == "2027-01-04"
