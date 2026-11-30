@@ -14,6 +14,7 @@ Mailroom is a newsletter tool.
 - Never edit data/subscribers.csv to try something out. Experiments use a copy outside the project.
 - One module per job in src/mailroom: subscribers, dates, issue, checks, commands.
 - Only the commands module prints.
+- Every function has type hints, and pyright must be clean: uv run pyright reports 0 errors. When pyright flags a call, fix the call, not the hint.
 
 ## How I learn
 

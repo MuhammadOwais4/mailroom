@@ -1,2 +1,2 @@
-def subject_length(subject):
+def subject_length(subject: str) -> int:
     return len(subject)

@@ -3,7 +3,7 @@ import sys
 from mailroom.subscribers import count_by_group, count_total
 
 
-def main(args):
+def main(args: list[str]) -> None:
     if args == ["subscribers"]:
         path = "data/subscribers.csv"
         print(f"Total: {count_total(path)}")
@@ -14,5 +14,5 @@ def main(args):
         sys.exit(1)
 
 
-def run():
+def run() -> None:
     main(sys.argv[1:])
