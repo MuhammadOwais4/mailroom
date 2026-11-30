@@ -28,6 +28,10 @@ def first_monday_of_next_month(run_date):
     return first.isoformat()
 
 
+def subject_length(subject):
+    return len(subject)
+
+
 def main(args):
     if args == ["subscribers"]:
         path = "data/subscribers.csv"
