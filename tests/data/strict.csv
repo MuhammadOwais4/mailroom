@@ -1,0 +1,5 @@
+first_name,last_name,email,group,joined_on,consent
+Good,One,good.one@softechnix.com,tea-curious,2026-11-05,waitlist form
+Bad,Consent,bad.consent@softechnix.com,tea-curious,2026-11-05,
+Good,Two,good.two@softechnix.com,tea-curious,2026-11-05,waitlist form
+Bad,Group,bad.group@softechnix.com,Tea,2026-11-05,waitlist form

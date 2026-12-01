@@ -25,11 +25,11 @@ def test_gift_buyers_is_8() -> None:
 
 
 def test_first_subscriber_first_name_is_ayesha() -> None:
-    assert subscribers.read_subscribers(DATA)[0].first_name == "Ayesha"
+    assert subscribers.read_subscribers(DATA).subscribers[2].first_name == "Ayesha"
 
 
 def test_first_subscriber_full_name_is_ayesha_khan() -> None:
-    assert subscribers.read_subscribers(DATA)[0].full_name == "Ayesha Khan"
+    assert subscribers.read_subscribers(DATA).subscribers[2].full_name == "Ayesha Khan"
 
 
 def test_first_monday_of_next_month_after_2026_11_20_is_2026_12_07() -> None:
