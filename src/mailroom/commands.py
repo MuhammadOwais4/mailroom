@@ -12,6 +12,7 @@ from resend.http_client import HTTPClient
 from resend.http_client_requests import RequestsClient
 
 from mailroom.checks import check_import
+from mailroom.guard import guard_problems
 from mailroom.issue import Issue, check_issue
 from mailroom.plan import Plan, make_entry, make_plan
 from mailroom.report import SentLog, failures, per_group, sent_log
@@ -55,8 +56,8 @@ def print_problems(problems: list[Problem]) -> None:
         sys.exit(PROBLEMS)
 
 
-def show_subscribers() -> None:
-    report = read_subscribers(SUBSCRIBERS)
+def show_subscribers(subscribers_path: str) -> None:
+    report = read_subscribers(subscribers_path)
     good = report.subscribers.values()
     print(f"Total: {len(good)}")
     groups = sorted({subscriber.group for subscriber in good})
@@ -89,9 +90,9 @@ def read_issue(path: str) -> Issue:
     return report.issue
 
 
-def send_dry_run(issue_path: str, run_date: date) -> None:
+def send_dry_run(issue_path: str, run_date: date, subscribers_path: str) -> None:
     issue = read_issue(issue_path)  # the issue is checked first
-    report = read_subscribers(SUBSCRIBERS)
+    report = read_subscribers(subscribers_path)
     print_problems(report.problems)  # any problem: exit 1, no plan
     issue_name = Path(issue_path).stem  # issues/issue-01.md -> issue-01
     plan = make_plan(issue, issue_name, list(report.subscribers.values()), run_date)
@@ -111,7 +112,7 @@ def write_sent_log(report: SendReport) -> None:
         f.write(sent_log(report).model_dump_json(indent=2))
 
 
-def show_report() -> None:
+def show_report(subscribers_path: str) -> None:
     path = sent_file()
     try:
         with open(path, encoding="utf-8") as f:
@@ -119,7 +120,7 @@ def show_report() -> None:
     except FileNotFoundError:
         raise CannotRead(f"There is no file at {path}.") from None
     log = SentLog.model_validate_json(text)  # outside data: through the model
-    subscribers = list(read_subscribers(SUBSCRIBERS).subscribers.values())
+    subscribers = list(read_subscribers(subscribers_path).subscribers.values())
     for group, count in per_group(log, subscribers).items():
         print(f"{group}: {count}")
     failed = failures(log)
@@ -164,10 +165,15 @@ async def _send_at_once(plan: Plan, settings: Settings, latency: float, at_once:
 
 
 def send_plan(
-    issue_path: str, run_date: date, latency: float, at_once: int | None, via: str
+    issue_path: str,
+    run_date: date,
+    subscribers_path: str,
+    latency: float,
+    at_once: int | None,
+    via: str,
 ) -> None:
     settings = settings_from_environment()
-    send_dry_run(issue_path, run_date)
+    send_dry_run(issue_path, run_date, subscribers_path)
     with open(PLAN_FILE, encoding="utf-8") as f:
         plan = Plan.model_validate_json(f.read())  # outside data: through the model
     for entry in plan.entries:
@@ -255,35 +261,69 @@ def parse_send_options(options: list[str]) -> tuple[float, int | None, str] | No
     return latency, at_once, via
 
 
+def guard() -> None:
+    """A Claude Code hook: the tool call arrives as JSON on standard input.
+    Exit 2 blocks the tool and shows Claude what went to standard error."""
+    try:
+        problems = guard_problems(sys.stdin.read())
+    except ValidationError:
+        print("The guard could not read the tool call, so nothing was sent.", file=sys.stderr)
+        sys.exit(STOPPED)
+    for problem in problems:
+        print(problem, file=sys.stderr)
+    if problems:
+        sys.exit(STOPPED)
+
+
+def take_subscribers(args: list[str]) -> tuple[list[str], str] | None:
+    """Take --subscribers PATH out of the arguments. None when PATH is missing,
+    or when the command doesn't read subscribers."""
+    if "--subscribers" not in args:
+        return args, SUBSCRIBERS
+    at = args.index("--subscribers")
+    if at + 1 >= len(args) or args[0] not in ("subscribers", "send", "report"):
+        return None
+    return args[:at] + args[at + 2 :], args[at + 1]
+
+
 def main(args: list[str]) -> None:
+    taken = take_subscribers(args)
+    if taken is not None:
+        args, subscribers_path = taken
+    else:
+        args, subscribers_path = [], SUBSCRIBERS  # falls through to Usage
     try:
         if args == ["subscribers"]:
-            show_subscribers()
+            show_subscribers(subscribers_path)
         elif len(args) == 3 and args[0] == "import":
             show_import(args[1], parse_run_date(args[2]), strict=False)
         elif len(args) == 4 and args[:2] == ["import", "--strict"]:
             show_import(args[2], parse_run_date(args[3]), strict=True)
         elif len(args) == 5 and args[0] == "send" and args[2:4] == ["--dry-run", "--run-date"]:
-            send_dry_run(args[1], parse_run_date(args[4]))
+            send_dry_run(args[1], parse_run_date(args[4]), subscribers_path)
         elif (
             len(args) >= 4
             and args[0] == "send"
             and args[2] == "--run-date"
             and (options := parse_send_options(args[4:])) is not None
         ):
-            send_plan(args[1], parse_run_date(args[3]), *options)
+            send_plan(args[1], parse_run_date(args[3]), subscribers_path, *options)
         elif len(args) == 4 and args[0] == "send-one" and args[2] == "--to":
             send_one(args[1], args[3])
         elif args == ["report"]:
-            show_report()
+            show_report(subscribers_path)
+        elif args == ["guard"]:
+            guard()
         else:
-            print("Usage: uv run mailroom subscribers")
+            print("Usage: uv run mailroom subscribers [--subscribers FILE]")
             print("       uv run mailroom import [--strict] FILE YYYY-MM-DD")
-            print("       uv run mailroom send ISSUE --dry-run --run-date YYYY-MM-DD")
+            print("       uv run mailroom send ISSUE --dry-run --run-date YYYY-MM-DD [--subscribers FILE]")
             print("       uv run mailroom send ISSUE --run-date YYYY-MM-DD")
             print("                [--latency SECONDS] [--at-once N] [--via httpx|sdk]")
+            print("                [--subscribers FILE]")
             print("       uv run mailroom send-one ISSUE --to ADDRESS")
-            print("       uv run mailroom report")
+            print("       uv run mailroom report [--subscribers FILE]")
+            print("       uv run mailroom guard < TOOL_CALL.json")
             sys.exit(1)
     except (CannotRead, CannotSend) as stop:
         print(stop)
