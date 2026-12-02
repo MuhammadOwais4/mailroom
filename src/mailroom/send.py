@@ -86,6 +86,7 @@ class Sent:
 @dataclass
 class SendReport:
     sent: list[tuple[Entry, Sent]]  # in plan order, whatever order they finished in
+    failed: list[tuple[Entry, CannotSend]]  # every email that gave up, in plan order
     stop: CannotSend | None  # the first failure in plan order, if any
 
 
@@ -293,8 +294,8 @@ async def post_with_retries_async(
 
 def _report(entries: list[Entry], results: list[Sent | CannotSend | None]) -> SendReport:
     sent = [(e, r) for e, r in zip(entries, results) if isinstance(r, Sent)]
-    stops = [r for r in results if isinstance(r, CannotSend)]
-    return SendReport(sent, stops[0] if stops else None)
+    failed = [(e, r) for e, r in zip(entries, results) if isinstance(r, CannotSend)]
+    return SendReport(sent, failed, failed[0][1] if failed else None)
 
 
 def send_one_by_one(
