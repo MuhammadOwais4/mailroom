@@ -111,12 +111,20 @@ def checked_settings(api_url: str | None, api_key: str | None) -> Settings:
     return settings
 
 
-def check_recipient(to: str) -> None:
-    # Guard 2: only practice recipients.
+def recipient_problem(to: str) -> str | None:
+    """Our recipient rule: only practice recipients. None when the address is fine."""
     domain = to.rsplit("@", 1)[-1].lower()
     if domain not in RECIPIENT_DOMAINS:
         allowed = " or ".join(f"@{d}" for d in RECIPIENT_DOMAINS)
-        raise CannotSend(f"{to} is not at {allowed}, so nothing was sent.")
+        return f"{to} is not at {allowed}, so nothing was sent."
+    return None
+
+
+def check_recipient(to: str) -> None:
+    # Guard 2: only practice recipients.
+    problem = recipient_problem(to)
+    if problem is not None:
+        raise CannotSend(problem)
 
 
 def _headers(settings: Settings) -> dict[str, str]:
