@@ -12,7 +12,7 @@ Mailroom is a newsletter tool.
 - Behaviors first: I give the expected answers, you write them as tests, show them failing, then write the code.
 - The checks are now pytest tests in tests/, one test per behavior, each named for the behavior it checks. Run them with uv run pytest. There is no checks.py.
 - Never edit data/subscribers.csv to try something out. Experiments use a copy outside the project.
-- One module per job in src/mailroom: subscribers, dates, issue, checks, plan, send, commands.
+- One module per job in src/mailroom: subscribers, dates, issue, checks, plan, send, report, commands.
 - Only the commands module prints.
 - Every function has type hints, and pyright must be clean: uv run pyright reports 0 errors. When pyright flags a call, fix the call, not the hint.
 - Pass Subscriber and Issue objects around, never raw rows or raw text. Rows become Subscribers in subscribers.py (read_subscribers returns the good ones and every problem); issue text becomes an Issue in Issue.from_text.
@@ -30,6 +30,7 @@ Mailroom is a newsletter tool.
 - Each status is handled on purpose: 400/422 refused the email (fix the issue), 401/403 refused the key (check RESEND_API_KEY), 404 no such email, 5xx a problem of its own, anything else (429 too) "answered CODE: message".
 - Send with a limit on how many at once. Without --at-once, send goes one by one; --at-once N sends with asyncio, never more than N at a time, and reports the results in the plan's order. After a failure, the ones in flight finish and no more start.
 - Tests never need the server: they replace commands.make_client, commands.make_async_client and commands.make_sdk_client with a fake server (tests/fake_server.py).
+- Every change goes on a branch and arrives as a pull request. Never commit straight to main.
 
 ## How I learn
 

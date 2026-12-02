@@ -14,6 +14,7 @@ from resend.http_client_requests import RequestsClient
 from mailroom.checks import check_import
 from mailroom.issue import Issue, check_issue
 from mailroom.plan import Plan, make_entry, make_plan
+from mailroom.report import SentLog, failures, per_group, sent_log
 from mailroom.send import (
     NEWSLETTER_FROM,
     PRACTICE_FROM,
@@ -100,6 +101,34 @@ def send_dry_run(issue_path: str, run_date: date) -> None:
     print(f"Planned {len(plan.entries)} emails in {PLAN_FILE}")
 
 
+def sent_file() -> str:
+    """outbox/sent.json, next to the plan."""
+    return os.path.join(os.path.dirname(PLAN_FILE), "sent.json")
+
+
+def write_sent_log(report: SendReport) -> None:
+    with open(sent_file(), "w", encoding="utf-8") as f:
+        f.write(sent_log(report).model_dump_json(indent=2))
+
+
+def show_report() -> None:
+    path = sent_file()
+    try:
+        with open(path, encoding="utf-8") as f:
+            text = f.read()
+    except FileNotFoundError:
+        raise CannotRead(f"There is no file at {path}.") from None
+    log = SentLog.model_validate_json(text)  # outside data: through the model
+    subscribers = list(read_subscribers(SUBSCRIBERS).subscribers.values())
+    for group, count in per_group(log, subscribers).items():
+        print(f"{group}: {count}")
+    failed = failures(log)
+    for to in failed:
+        print(f"failed: {to}")
+    if not failed:
+        print("No failures.")
+
+
 def make_client() -> httpx.Client:
     """The only door to the network. Tests replace it with a fake server."""
     return httpx.Client(timeout=TIMEOUT_SECONDS)
@@ -158,6 +187,7 @@ def send_plan(
             )
     else:
         report = asyncio.run(_send_at_once(plan, settings, latency, at_once))
+    write_sent_log(report)  # even when the send stopped: report reads the failures
     for entry, sent in report.sent:
         print(f"sent: {entry.to} ({sent.id})")
     if report.stop is not None:
@@ -244,6 +274,8 @@ def main(args: list[str]) -> None:
             send_plan(args[1], parse_run_date(args[3]), *options)
         elif len(args) == 4 and args[0] == "send-one" and args[2] == "--to":
             send_one(args[1], args[3])
+        elif args == ["report"]:
+            show_report()
         else:
             print("Usage: uv run mailroom subscribers")
             print("       uv run mailroom import [--strict] FILE YYYY-MM-DD")
@@ -251,6 +283,7 @@ def main(args: list[str]) -> None:
             print("       uv run mailroom send ISSUE --run-date YYYY-MM-DD")
             print("                [--latency SECONDS] [--at-once N] [--via httpx|sdk]")
             print("       uv run mailroom send-one ISSUE --to ADDRESS")
+            print("       uv run mailroom report")
             sys.exit(1)
     except (CannotRead, CannotSend) as stop:
         print(stop)
